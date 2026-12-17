@@ -66,6 +66,12 @@ body {
 
 button {
   font: inherit;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.calendar-card {
+  touch-action: pan-y;
 }
 
 button:focus-visible,

@@ -707,6 +707,32 @@ function bindEvents() {
   els.nextMonth.addEventListener('click', () => shiftMonth(1));
   els.todayMonthBtn.addEventListener('click', goToTodayMonth);
 
+  const calendarCard = document.querySelector('.calendar-card');
+  if (calendarCard) {
+    let startX = 0;
+    let startY = 0;
+    let tracking = false;
+    calendarCard.addEventListener('touchstart', (event) => {
+      if (event.touches.length !== 1) return;
+      startX = event.touches[0].clientX;
+      startY = event.touches[0].clientY;
+      tracking = true;
+    }, { passive: true });
+    calendarCard.addEventListener('touchend', (event) => {
+      if (!tracking) return;
+      tracking = false;
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+      if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      if (dx < 0) shiftMonth(1);
+      else shiftMonth(-1);
+    }, { passive: true });
+    calendarCard.addEventListener('touchcancel', () => {
+      tracking = false;
+    }, { passive: true });
+  }
+
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) syncToday();
   });
