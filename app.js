@@ -185,6 +185,7 @@ let view = { jy: today.jy, jm: today.jm };
 let marked = new Set();
 let storageOk = true;
 let toastTimer = 0;
+let deferredInstallPrompt = null;
 
 const els = {
   todayDate: document.getElementById('todayDate'),
@@ -220,7 +221,12 @@ const els = {
   toast: document.getElementById('toast'),
   offlineBadge: document.getElementById('offlineBadge'),
   offlineFull: document.getElementById('offlineFull'),
-  offlineShort: document.getElementById('offlineShort')
+  offlineShort: document.getElementById('offlineShort'),
+  installBtn: document.getElementById('installBtn'),
+  installDialog: document.getElementById('installDialog'),
+  installDialogClose: document.getElementById('installDialogClose'),
+  installDialogOk: document.getElementById('installDialogOk'),
+  installSteps: document.getElementById('installSteps')
 };
 
 /* ---------- ذخیره‌سازی محلی ---------- */
@@ -376,7 +382,8 @@ function renderMedallion(data) {
   els.streakNumber.textContent = hasStreak ? fa(data.current) : 'شروع کن';
   els.streakNumber.classList.toggle('is-word', !hasStreak);
   els.streakUnit.textContent = hasStreak ? 'روز' : 'با ثبت امروز';
-  els.bestInline.textContent = data.best > 0 ? fa(data.best) : 'صفر';
+  const bestText = data.best > 0 ? fa(data.best) : 'صفر';
+  els.bestInline.textContent = bestText;
 
   const ratio = Math.min(data.current, STREAK_GOAL) / STREAK_GOAL;
   els.streakRing.style.strokeDasharray = String(RING_LENGTH);
@@ -385,8 +392,8 @@ function renderMedallion(data) {
   els.streakMedallion.setAttribute(
     'aria-label',
     hasStreak
-      ? `${fa(data.current)} روز پیوسته، بهترین رکورد ${fa(data.best)} روز`
-      : `هنوز روز پیوسته‌ای ثبت نشده است، بهترین رکورد ${fa(data.best)} روز`
+      ? `${fa(data.current)} روز پیوسته، بهترین رکورد ${bestText} روز`
+      : `هنوز روز پیوسته‌ای ثبت نشده است، بهترین رکورد ${bestText} روز`
   );
 }
 
@@ -454,7 +461,7 @@ function renderAside(data) {
   let text;
   if (count === 0) {
     text = isCurrentMonth
-      ? 'امروز اولین قدم را بردار؛ فقط یک دکمه تا ثبت این روز فاصله داری.'
+      ? 'امروز اولین قدم را بردار؛ ثبتش فقط یک دکمه است.'
       : 'در تقویم می‌توانی روزهای گذشته را ثبت کنی.';
   } else if (count === length) {
     text = 'این ماه کامل ثبت شد. خدا قوت!';
@@ -585,6 +592,96 @@ function syncToday() {
   renderAll();
 }
 
+/* ---------- نصب و حالت آفلاین (PWA) ---------- */
+
+function isStandaloneMode() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function setInstallButtonVisible(visible) {
+  if (!els.installBtn) return;
+  const show = visible && !isStandaloneMode();
+  els.installBtn.hidden = !show;
+  document.body.classList.toggle('has-install', show);
+}
+
+function isIosDevice() {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function showInstallHelp() {
+  if (!els.installDialog || typeof els.installDialog.showModal !== 'function') return;
+  if (els.installDialog.open) return;
+
+  const steps = isIosDevice()
+    ? [
+        'دکمه‌ی اشتراک‌گذاری (Share) را در مرورگر بزن.',
+        'گزینه‌ی «افزودن به صفحه اصلی» (Add to Home Screen) را انتخاب کن.',
+        'روی «افزودن» (Add) بزن.'
+      ]
+    : [
+        'منوی مرورگر را باز کن.',
+        'گزینه‌ی «نصب برنامه» (Install app) یا «افزودن به صفحه اصلی» (Add to Home Screen) را انتخاب کن.',
+        'روی «نصب» یا «افزودن» بزن.'
+      ];
+
+  els.installSteps.innerHTML = steps.map((step) => `<li>${step}</li>`).join('');
+  els.installDialog.showModal();
+}
+
+function bindInstallPrompt() {
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    setInstallButtonVisible(true);
+  });
+
+  if (els.installBtn) {
+    els.installBtn.addEventListener('click', () => {
+      if (deferredInstallPrompt) {
+        const promptEvent = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        promptEvent.prompt();
+        Promise.resolve(promptEvent.userChoice).catch(() => null);
+        return;
+      }
+      showInstallHelp();
+    });
+  }
+
+  if (els.installDialog) {
+    els.installDialog.addEventListener('click', (event) => {
+      if (event.target === els.installDialog) els.installDialog.close();
+    });
+  }
+  if (els.installDialogClose) {
+    els.installDialogClose.addEventListener('click', () => els.installDialog.close());
+  }
+  if (els.installDialogOk) {
+    els.installDialogOk.addEventListener('click', () => els.installDialog.close());
+  }
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    setInstallButtonVisible(false);
+    showToast('برنامه روی این دستگاه نصب شد.');
+  });
+}
+
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+
+  const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if (location.protocol !== 'https:' && !(location.protocol === 'http:' && isLocal)) return;
+
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((error) => {
+      console.warn('Service worker registration failed:', error);
+    });
+  });
+}
+
 /* ---------- رویدادها و شروع ---------- */
 
 function bindEvents() {
@@ -629,6 +726,9 @@ function init() {
 
   updateOfflineBadge();
   bindEvents();
+  bindInstallPrompt();
+  setInstallButtonVisible(true);
+  registerServiceWorker();
   renderAll();
 
   if (!storageOk) {

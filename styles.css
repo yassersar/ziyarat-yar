@@ -95,7 +95,7 @@ button:focus-visible {
 .page {
   width: min(1160px, 100%);
   margin-inline: auto;
-  padding: 24px clamp(14px, 3vw, 32px) 36px;
+  padding: max(24px, env(safe-area-inset-top)) clamp(14px, 3vw, 32px) max(36px, env(safe-area-inset-bottom));
 }
 
 /* Header */
@@ -151,6 +151,48 @@ button:focus-visible {
   font-weight: 500;
   color: var(--muted);
   white-space: nowrap;
+}
+
+.header-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: none;
+}
+
+.install-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border: 1px solid rgba(196, 150, 69, 0.5);
+  border-radius: 999px;
+  color: #4a3513;
+  background: linear-gradient(135deg, #f8ead0 0%, #ebd2a4 100%);
+  box-shadow: 0 8px 18px -12px rgba(163, 120, 58, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  font-size: 0.78rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+}
+
+.install-btn svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+.install-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
+  box-shadow: 0 11px 22px -12px rgba(163, 120, 58, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.install-btn[hidden] {
+  display: none;
 }
 
 .offline-badge {
@@ -1117,11 +1159,125 @@ button:focus-visible {
   vertical-align: middle;
 }
 
+/* Install dialog */
+.install-dialog {
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 26px;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 30px 80px -20px rgba(9, 38, 31, 0.55);
+  overflow: auto;
+}
+
+.install-dialog::backdrop {
+  background: rgba(7, 27, 22, 0.55);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.install-dialog-card {
+  position: relative;
+  padding: 26px 24px 22px;
+  text-align: center;
+}
+
+.install-dialog-close {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ink-soft);
+  background: var(--paper-warm);
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.install-dialog-close:hover {
+  color: var(--green-900);
+  background: var(--gold-soft);
+}
+
+.install-dialog-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.install-dialog-icon {
+  display: block;
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 10px;
+  border-radius: 18px;
+  box-shadow: 0 14px 26px -14px rgba(9, 38, 31, 0.55);
+}
+
+.install-dialog h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.6;
+  color: var(--green-900);
+}
+
+.install-dialog-text {
+  margin: 6px 0 14px;
+  font-size: 0.84rem;
+  line-height: 1.9;
+  color: var(--muted);
+}
+
+.install-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 0 18px 0 0;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  line-height: 1.85;
+  text-align: start;
+}
+
+.install-steps li::marker {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.install-dialog-ok {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 14px;
+  color: #fbf6ea;
+  background: var(--green-800);
+  font-size: 0.9rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.install-dialog-ok:hover {
+  background: var(--green-700);
+}
+
 /* Toast */
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  bottom: max(24px, calc(env(safe-area-inset-bottom) + 12px));
   z-index: 60;
   max-width: calc(100vw - 32px);
   padding: 11px 20px;
@@ -1273,8 +1429,17 @@ button:focus-visible {
 
 @media (max-width: 640px) {
   .page {
-    padding-top: 16px;
-    padding-bottom: 28px;
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-bottom: max(28px, env(safe-area-inset-bottom));
+  }
+
+  body.has-install .offline-badge {
+    display: none;
+  }
+
+  .install-btn {
+    padding: 7px 11px;
+    font-size: 0.74rem;
   }
 
   .site-header {
