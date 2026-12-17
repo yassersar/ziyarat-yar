@@ -1,0 +1,9 @@
+{
+  "name": "ziyarat-yar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "زیارت‌یار؛ دفتر آفلاین ثبت روزهای خواندن زیارت عاشورا",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
