@@ -226,7 +226,10 @@ const els = {
   installDialog: document.getElementById('installDialog'),
   installDialogClose: document.getElementById('installDialogClose'),
   installDialogOk: document.getElementById('installDialogOk'),
-  installSteps: document.getElementById('installSteps')
+  installSteps: document.getElementById('installSteps'),
+  menuBtn: document.getElementById('menuBtn'),
+  menuDialog: document.getElementById('menuDialog'),
+  menuDialogClose: document.getElementById('menuDialogClose')
 };
 
 /* ---------- ذخیره‌سازی محلی ---------- */
@@ -669,6 +672,36 @@ function bindInstallPrompt() {
   });
 }
 
+function bindMenuDialog() {
+  function openMenu() {
+    if (!els.menuDialog) return;
+    els.menuDialog.hidden = false;
+    if (els.menuBtn) els.menuBtn.setAttribute('aria-expanded', 'true');
+  }
+  function closeMenu() {
+    if (!els.menuDialog) return;
+    els.menuDialog.hidden = true;
+    if (els.menuBtn) els.menuBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  if (els.menuBtn) {
+    els.menuBtn.addEventListener('click', openMenu);
+  }
+  if (els.menuDialog) {
+    els.menuDialog.addEventListener('click', (event) => {
+      if (event.target === els.menuDialog) closeMenu();
+    });
+  }
+  if (els.menuDialogClose) {
+    els.menuDialogClose.addEventListener('click', closeMenu);
+  }
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && els.menuDialog && !els.menuDialog.hidden) {
+      closeMenu();
+    }
+  });
+}
+
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
 
@@ -753,6 +786,7 @@ function init() {
   updateOfflineBadge();
   bindEvents();
   bindInstallPrompt();
+  bindMenuDialog();
   setInstallButtonVisible(true);
   registerServiceWorker();
   renderAll();

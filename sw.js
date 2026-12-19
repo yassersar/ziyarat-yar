@@ -1,7 +1,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'ziyarat-yar-';
-const CACHE_NAME = CACHE_PREFIX + 'v3';
+const CACHE_NAME = CACHE_PREFIX + 'v18';
 
 const APP_SHELL = [
   './',
